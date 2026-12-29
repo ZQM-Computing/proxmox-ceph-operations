@@ -110,7 +110,7 @@ Corrections from your own cluster scars are the most valuable contributions here
 
 Maintained by [ZQM Computing](https://github.com/ZQM-Computing). Validate procedures against the deployed Proxmox VE and Ceph versions and test recovery steps in a controlled environment before relying on them.
 
-## Related repositories
+## Relationships
 
 - [postgis-cookbook](https://github.com/ZQM-Computing/postgis-cookbook) — PostGIS SQL examples: spatial indexing, joins & KNN, SRID management, vector tiles, data quality, partitioning
 - [duckdb-spatial-cookbook](https://github.com/ZQM-Computing/duckdb-spatial-cookbook) — DuckDB Spatial patterns for analytical geospatial SQL: GeoParquet, spatial joins, KNN, H3 aggregation — no server required
