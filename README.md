@@ -47,7 +47,7 @@ No theory-first filler: every procedure states its order of operations, the chec
 | --- | --- |
 | `ceph_health_check.sh` | Health summary + detail; exits nonzero unless `HEALTH_OK` (cron/monitoring friendly, `--json` mode) |
 | `pve_node_report.sh` | One-shot snapshot: quorum, nodes, guests, storage, load |
-| `backup_freshness.sh` | Newest vzdump archive per guest, flags anything older than your limit |
+| `backup_freshness.sh` | Reports the newest discovered vzdump archive per guest and flags stale archives; guests with no matching archive are not listed and must be reconciled against the VM/container inventory |
 
 **Design notes** ([`docs/design-notes.md`](docs/design-notes.md)) — failure domains, pool layout by workload (including the raster-vs-database tiering call for geospatial data), cluster networking, and capacity posture for 3–8 node clusters.
 
@@ -74,10 +74,17 @@ Homelabbers graduating to a second node and wondering what "operating Ceph" actu
 
 ## Usage
 
-Use the runbooks in [`runbooks/`](runbooks/) for day-to-day Proxmox VE and
-Ceph operations — start with the cluster health runbook for routine
-checks, and follow the design principles above before applying any
-procedure to a live cluster.
+The scripts are observational and read-only; the runbooks include commands
+that change cluster state or storage. Review each procedure's preflight gates,
+version-specific notes, and recovery path before executing any mutating step.
+Start with the cluster health runbook for routine checks.
+
+### Script prerequisites
+
+- Bash on a Proxmox VE node or Ceph monitor/admin node, as appropriate.
+- `ceph` CLI for `ceph_health_check.sh`.
+- Proxmox VE command-line tools (`pvecm`, `qm`, `pct`, `pvesm`) for `pve_node_report.sh`.
+- A directory containing vzdump archive files for `backup_freshness.sh`; it does not query PBS APIs or reconcile missing guests automatically.
 
 ## Contributing
 
@@ -85,7 +92,7 @@ Corrections from your own cluster scars are the most valuable contributions here
 
 ## Maintainer
 
-Maintained by [ZQM Computing](https://github.com/ZQM-Computing). Maintained by ZQM Computing. Validate procedures against the deployed Proxmox VE and Ceph versions and test recovery steps in a controlled environment before relying on them.
+Maintained by [ZQM Computing](https://github.com/ZQM-Computing). Validate procedures against the deployed Proxmox VE and Ceph versions and test recovery steps in a controlled environment before relying on them.
 
 ## Related repositories
 
