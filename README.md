@@ -33,7 +33,48 @@ Operational runbooks and read-only scripts for small Proxmox VE and Ceph cluster
 
 **Validation scope:** CI checks the scripts and documentation configured in this repository. Passing checks do not certify a live cluster, validate every runbook against every supported version, or substitute for a tested restore procedure. Verify all commands against the installed Proxmox VE and Ceph versions before use.
 
-## What's inside
+## Who this is for
+
+Homelabbers graduating to a second node and wondering what "operating Ceph" actually involves day to day; small-shop and consultancy admins running Proxmox in production without a dedicated infrastructure team; and anyone evaluating hyperconverged storage who wants the operational truth — quorum is a network property, replication is not backup, and nearfull is a planning failure — before the purchase order, not after the first outage.
+
+## Prerequisites
+
+- Bash on the relevant Proxmox VE or Ceph node.
+- `ceph` CLI for `ceph_health_check.sh`.
+- Proxmox VE CLI tools (`pvecm`, `qm`, `pct`, `pvesm`) for `pve_node_report.sh`.
+- A directory containing vzdump archives for `backup_freshness.sh`; it does not query PBS APIs or reconcile missing guests automatically.
+
+## Quickstart
+
+Start with the read-only reports before following any state-changing runbook. Run on the appropriate Proxmox/Ceph node with the documented CLI prerequisites:
+
+```bash
+bash scripts/ceph_health_check.sh
+bash scripts/pve_node_report.sh
+bash scripts/backup_freshness.sh /path/to/backup/directory
+```
+
+The Ceph health script exits 0 only for HEALTH_OK; the Proxmox node report inventories quorum, nodes, guests, storage, and host load. The backup freshness script requires a directory containing vzdump archive files and does not query PBS APIs or reconcile missing guests automatically. These scripts are observational; runbooks can change cluster/storage state and require their own preflight and recovery review.
+
+### Usage
+
+The scripts are observational and read-only; the runbooks include commands
+that change cluster state or storage. Review each procedure's preflight gates,
+version-specific notes, and recovery path before executing any mutating step.
+Start with the cluster health runbook for routine checks.
+
+### Script prerequisites
+
+- Bash on a Proxmox VE node or Ceph monitor/admin node, as appropriate.
+- `ceph` CLI for `ceph_health_check.sh`.
+- Proxmox VE command-line tools (`pvecm`, `qm`, `pct`, `pvesm`) for `pve_node_report.sh`.
+- A directory containing vzdump archive files for `backup_freshness.sh`; it does not query PBS APIs or reconcile missing guests automatically.
+
+### Installation
+
+No installation — clone the repository; scripts run directly with bash.
+
+## Examples / Patterns
 
 **Runbooks** ([`runbooks/`](runbooks/))
 
@@ -55,10 +96,6 @@ Operational runbooks and read-only scripts for small Proxmox VE and Ceph cluster
 
 **Design notes** ([`docs/design-notes.md`](docs/design-notes.md)) — failure domains, pool layout by workload (including the raster-vs-database tiering call for geospatial data), cluster networking, and capacity posture for 3–8 node clusters.
 
-## Who this is for
-
-Homelabbers graduating to a second node and wondering what "operating Ceph" actually involves day to day; small-shop and consultancy admins running Proxmox in production without a dedicated infrastructure team; and anyone evaluating hyperconverged storage who wants the operational truth — quorum is a network property, replication is not backup, and nearfull is a planning failure — before the purchase order, not after the first outage.
-
 ## Design principles
 
 1. **Read-only by default.** Every script here only observes. Procedures that mutate are written as runbooks with explicit gates, not hidden inside automation.
@@ -76,39 +113,25 @@ Homelabbers graduating to a second node and wondering what "operating Ceph" actu
 └── .github/    # CI: shellcheck + bash syntax on the scripts
 ```
 
-## Quickstart
+## Validation
 
-Start with the read-only reports before following any state-changing runbook. Run on the appropriate Proxmox/Ceph node with the documented CLI prerequisites:
+The validate.yml workflow runs bash -n scripts/*.sh and ShellCheck when it is available on the self-hosted runner. If ShellCheck is absent, the workflow reports that it was skipped after syntax validation. CI does not connect to Proxmox VE or Ceph, execute runbooks, verify backup/restore, test quorum behavior, or validate any live cluster version. A green workflow is a script syntax/lint check, not operational certification.
 
-```bash
-bash scripts/ceph_health_check.sh
-bash scripts/pve_node_report.sh
-bash scripts/backup_freshness.sh /path/to/backup/directory
-```
+## Coordinate reference systems and spatial semantics
 
-The Ceph health script exits 0 only for HEALTH_OK; the Proxmox node report inventories quorum, nodes, guests, storage, and host load. The backup freshness script requires a directory containing vzdump archive files and does not query PBS APIs or reconcile missing guests automatically. These scripts are observational; runbooks can change cluster/storage state and require their own preflight and recovery review.
+This repository documents Proxmox VE and Ceph infrastructure operations. It does not process geographic coordinates, spatial geometry, map projections, or geofences; CRS/SRID, axis order, and spatial units are not applicable to its scope.
 
-## Usage
+## Data provenance and licensing
 
-The scripts are observational and read-only; the runbooks include commands
-that change cluster state or storage. Review each procedure's preflight gates,
-version-specific notes, and recovery path before executing any mutating step.
-Start with the cluster health runbook for routine checks.
+Examples and runbooks describe infrastructure commands and operational procedures; do not copy private cluster hostnames, addresses, topology, configuration, credentials, or backup contents into public examples. Repository code and documentation are MIT-licensed as stated in the License section; Proxmox VE, Ceph, and third-party tools retain their own terms.
 
-### Script prerequisites
+## Performance and operational limits
 
-- Bash on a Proxmox VE node or Ceph monitor/admin node, as appropriate.
-- `ceph` CLI for `ceph_health_check.sh`.
-- Proxmox VE command-line tools (`pvecm`, `qm`, `pct`, `pvesm`) for `pve_node_report.sh`.
-- A directory containing vzdump archive files for `backup_freshness.sh`; it does not query PBS APIs or reconcile missing guests automatically.
+The health and node-report scripts gather bounded status snapshots; they are not continuous monitors or performance benchmarks. The backup freshness script scans a supplied directory for recognized vzdump filenames, reports the newest found archive per guest, and does not list guests with no matching archive. Reconcile its output against the VM/container inventory and validate actual restore procedures. The runbooks are scoped to small 3–8 node clusters and state where assumptions stop applying.
 
-## Contributing
+## Security
 
-Corrections from your own cluster scars are the most valuable contributions here — especially version-specific behavior. See [`CONTRIBUTING.md`](CONTRIBUTING.md). Scripts must stay read-only and pass shellcheck.
-
-## Maintainer
-
-Maintained by [ZQM Computing](https://github.com/ZQM-Computing). Validate procedures against the deployed Proxmox VE and Ceph versions and test recovery steps in a controlled environment before relying on them.
+The scripts are read-only by design, but runbooks include commands that change cluster state, storage, OSD placement, and upgrade posture. Review every preflight gate, version-specific note, and rollback/recovery path before execution. Run only with the minimum required administrative access and on the intended cluster. Protect backup archives and configuration output; do not publish hostnames, addresses, secrets, or cluster topology from private deployments. Test restore paths in a controlled environment before relying on them.
 
 ## Relationships
 
@@ -127,26 +150,15 @@ Maintained by [ZQM Computing](https://github.com/ZQM-Computing). Validate proced
 - [ollama-fleet-cookbook](https://github.com/ZQM-Computing/ollama-fleet-cookbook) — Ollama fleet operations: model management, health checks, load-spreading, VRAM budgeting, dependency-light RAG
 - [geospatial-cookbooks](https://github.com/ZQM-Computing/geospatial-cookbooks) — Umbrella index for ZQM Computing geospatial cookbooks
 
-## Installation
-
-No installation — clone the repository; scripts run directly with bash.
-
-
-## Validation
-
-The validate.yml workflow runs bash -n scripts/*.sh and ShellCheck when it is available on the self-hosted runner. If ShellCheck is absent, the workflow reports that it was skipped after syntax validation. CI does not connect to Proxmox VE or Ceph, execute runbooks, verify backup/restore, test quorum behavior, or validate any live cluster version. A green workflow is a script syntax/lint check, not operational certification.
-
-## Performance and operational limits
-
-The health and node-report scripts gather bounded status snapshots; they are not continuous monitors or performance benchmarks. The backup freshness script scans a supplied directory for recognized vzdump filenames, reports the newest found archive per guest, and does not list guests with no matching archive. Reconcile its output against the VM/container inventory and validate actual restore procedures. The runbooks are scoped to small 3–8 node clusters and state where assumptions stop applying.
-
-## Security
-
-The scripts are read-only by design, but runbooks include commands that change cluster state, storage, OSD placement, and upgrade posture. Review every preflight gate, version-specific note, and rollback/recovery path before execution. Run only with the minimum required administrative access and on the intended cluster. Protect backup archives and configuration output; do not publish hostnames, addresses, secrets, or cluster topology from private deployments. Test restore paths in a controlled environment before relying on them.
-
 ## Maintenance
 
 Maintained independently by ZQM Computing. CI validates Bash syntax and runs ShellCheck only when installed on the runner. Recheck Proxmox VE, Ceph, and CLI versions against the target cluster before applying procedures. Keep scripts observational; any mutating automation requires a separate explicit runbook, approval gate, and recovery plan.
+
+Maintained by [ZQM Computing](https://github.com/ZQM-Computing). Validate procedures against the deployed Proxmox VE and Ceph versions and test recovery steps in a controlled environment before relying on them.
+
+## Contributing
+
+Corrections from your own cluster scars are the most valuable contributions here — especially version-specific behavior. See [`CONTRIBUTING.md`](CONTRIBUTING.md). Scripts must stay read-only and pass shellcheck.
 
 ## License
 
