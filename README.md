@@ -37,6 +37,10 @@ Operational runbooks and read-only scripts for small Proxmox VE and Ceph cluster
 
 Homelabbers graduating to a second node and wondering what "operating Ceph" actually involves day to day; small-shop and consultancy admins running Proxmox in production without a dedicated infrastructure team; and anyone evaluating hyperconverged storage who wants the operational truth — quorum is a network property, replication is not backup, and nearfull is a planning failure — before the purchase order, not after the first outage.
 
+## Installation
+
+See [docs/installation.md](docs/installation.md) for software setup, platform prerequisites, and verification boundaries.
+
 ## Prerequisites
 
 - Bash on the relevant Proxmox VE or Ceph node.
