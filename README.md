@@ -74,7 +74,7 @@ Start with the cluster health runbook for routine checks.
 - Proxmox VE command-line tools (`pvecm`, `qm`, `pct`, `pvesm`) for `pve_node_report.sh`.
 - A directory containing vzdump archive files for `backup_freshness.sh`; it does not query PBS APIs or reconcile missing guests automatically.
 
-### Installation
+### Getting the scripts
 
 No installation — clone the repository; scripts run directly with bash.
 
